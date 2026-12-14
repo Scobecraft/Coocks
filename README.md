@@ -6,22 +6,21 @@ Android-App (Handy & Tablet) für Rezeptsuche nach Kühlschrank-Inhalt, Pflichtz
 `dist/coocks.apk` aufs Handy laden, öffnen, „Installation aus unbekannten Quellen“ einmalig erlauben.
 
 ## Neue Versionen verteilen (Update-Funktion)
-Die App prüft beim Start eine Update-Adresse (in der App unter **Mehr → App-Updates** eintragen):
+Die App fragt beim Start `updates/version.json` in diesem Repo ab
+(https://raw.githubusercontent.com/Scobecraft/coocks/main/updates/version.json).
+Ist dort ein höherer `versionCode`, zeigt sie das Banner „Neue Version verfügbar → Installieren“,
+lädt `updates/coocks.apk` selbst herunter und öffnet den Android-Installer.
 
-**Variante A – eigene Webseite:** Lade `coocks.apk` und `version.json` aus `dist/` in denselben Ordner deiner Webseite
-(z.B. `https://deine-seite.de/coocks/`). In der App: `https://deine-seite.de/coocks/version.json`.
+**Eine neue Version veröffentlichen = `updates/` aktualisieren und pushen.** Fertig.
 
-**Variante B – GitHub (eingestellt):** Neues Release in Scobecraft/Coocks mit Tag z.B. `v1.1.0` anlegen und die APK anhängen. Die App fragt standardmäßig `github:Scobecraft/Coocks` ab.
-In der App: `github:benutzername/repo`.
-
-Ist dort eine höhere Version, zeigt die App oben ein Banner „Neue Version verfügbar → Installieren“;
-sie lädt die APK selbst herunter und öffnet den Android-Installer.
+Die Adresse lässt sich in der App unter **Mehr → App-Updates** ändern (eigene Webseite mit version.json
+oder `github:benutzer/repo` für GitHub-Releases mit angehängter APK).
 
 ## Neue Version bauen
 ```
 ./release.sh 1.1.0 "Was ist neu"
 ```
-Erhöht den versionCode, baut eine signierte APK und schreibt `dist/coocks.apk` + `dist/version.json`.
+Erhöht den versionCode, baut eine signierte APK und schreibt `updates/coocks.apk` + `updates/version.json`. Danach committen und pushen.
 
 ## WICHTIG: Signierschlüssel
 `keys/coocks-release.jks` und `keys/signing.properties` (nicht im Repo!) **unbedingt sicher aufbewahren**.

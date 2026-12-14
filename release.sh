@@ -10,10 +10,9 @@ sed -i -E "s/versionCode [0-9]+/versionCode $CODE/; s/versionName \"[^\"]+\"/ver
 export ANDROID_HOME=${ANDROID_HOME:-/opt/android-sdk}
 npx cap sync android
 (cd android && ./gradlew assembleRelease -q)
-mkdir -p dist
-cp android/app/build/outputs/apk/release/app-release.apk "dist/coocks-$VERSION.apk"
-cp "dist/coocks-$VERSION.apk" dist/coocks.apk
-cat > dist/version.json <<JSON
+mkdir -p updates
+cp android/app/build/outputs/apk/release/app-release.apk updates/coocks.apk
+cat > updates/version.json <<JSON
 {
   "versionCode": $CODE,
   "versionName": "$VERSION",
@@ -21,4 +20,5 @@ cat > dist/version.json <<JSON
   "notes": $(python3 -c 'import json,sys;print(json.dumps(sys.argv[1]))' "$NOTES")
 }
 JSON
-echo "Fertig: dist/coocks.apk + dist/version.json (versionCode $CODE)"
+echo "Fertig: updates/coocks.apk + updates/version.json (versionCode $CODE)"
+echo "Veröffentlichen:  git add -A && git commit -m \"Version $VERSION\" && git push"
