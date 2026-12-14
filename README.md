@@ -6,15 +6,11 @@ Android-App (Handy & Tablet) für Rezeptsuche nach Kühlschrank-Inhalt, Pflichtz
 `dist/coocks.apk` aufs Handy laden, öffnen, „Installation aus unbekannten Quellen“ einmalig erlauben.
 
 ## Neue Versionen verteilen (Update-Funktion)
-Die App fragt beim Start `updates/version.json` in diesem Repo ab
-(https://raw.githubusercontent.com/Scobecraft/coocks/main/updates/version.json).
-Ist dort ein höherer `versionCode`, zeigt sie das Banner „Neue Version verfügbar → Installieren“,
-lädt `updates/coocks.apk` selbst herunter und öffnet den Android-Installer.
+**Eigener Server (empfohlen):** Im Ordner [`server/`](server/README.md) liegt eine fertige Update-Webseite
+mit Download-Seite und Upload-Bereich (`/admin`). APK am PC hochladen, fertig. Die Adresse
+`https://deine-domain/version.json` in der App unter **Mehr → App-Updates** eintragen.
 
-**Eine neue Version veröffentlichen = `updates/` aktualisieren und pushen.** Fertig.
-
-Die Adresse lässt sich in der App unter **Mehr → App-Updates** ändern (eigene Webseite mit version.json
-oder `github:benutzer/repo` für GitHub-Releases mit angehängter APK).
+**Alternative ohne Server:** Standardmäßig liest die App `updates/version.json` aus diesem Repo.
 
 ## Neue Version bauen
 ```

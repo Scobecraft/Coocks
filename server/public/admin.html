@@ -1,0 +1,68 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#97BAA9">
+<meta name="robots" content="noindex"><title>Coocks – Upload</title><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><img src="/icon.png" alt=""><h1>Upload</h1><p>Neue Coocks-Version veröffentlichen</p></header>
+<main>
+  <section class="card" id="login">
+    <h2>Anmelden</h2>
+    <form id="loginForm"><label>Passwort<input type="password" id="pw" autocomplete="current-password" required></label>
+    <button class="btn primary big">Weiter</button></form><div id="loginMsg"></div>
+  </section>
+
+  <section class="card hidden" id="upload">
+    <h2>Neue APK hochladen</h2>
+    <div class="drop" id="drop"><b>APK hier ablegen</b>oder tippen zum Auswählen<input type="file" id="file" accept=".apk,application/vnd.android.package-archive" hidden></div>
+    <div id="fileInfo" class="muted"></div>
+    <label style="margin-top:12px">Was ist neu? (wird in der App angezeigt)<textarea id="notes" placeholder="z.B. Neue Filter, schnellere Suche"></textarea></label>
+    <button class="btn primary big" id="send" disabled>Veröffentlichen</button>
+    <div class="bar hidden" id="bar"><div></div></div><div id="msg"></div>
+    <p class="muted">Version und versionCode werden automatisch aus der APK gelesen. Der versionCode muss höher sein als bei der letzten Version, sonst bietet die App kein Update an.</p>
+  </section>
+
+  <section class="card hidden" id="list"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let pw=sessionStorage.getItem('coocksPw')||'', file=null;
+const api=(path,opt={})=>fetch(path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+pw}});
+const msg=(el,t,ok)=>{$(el).innerHTML=t?`<div class="msg ${ok?'ok':'err'}">${t}</div>`:''};
+
+async function login(){
+  const r=await api('/api/admin/check');
+  if(!r.ok){ msg('loginMsg',(await r.json().catch(()=>({}))).error||'Anmeldung fehlgeschlagen'); sessionStorage.removeItem('coocksPw'); return; }
+  sessionStorage.setItem('coocksPw',pw);
+  $('login').classList.add('hidden'); $('upload').classList.remove('hidden'); $('list').classList.remove('hidden'); loadList();
+}
+$('loginForm').onsubmit=e=>{e.preventDefault();pw=$('pw').value;login();};
+if(pw) login();
+
+const pick=f=>{ if(!f) return; if(!/\.apk$/i.test(f.name)){msg('msg','Bitte eine .apk-Datei wählen');return;}
+  file=f; $('fileInfo').textContent=`${f.name} · ${(f.size/1048576).toFixed(1).replace('.',',')} MB`; $('send').disabled=false; msg('msg',''); };
+$('drop').onclick=()=>$('file').click(); $('file').onchange=e=>pick(e.target.files[0]);
+['dragenter','dragover'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('over')}));
+['dragleave','drop'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('over')}));
+$('drop').addEventListener('drop',e=>pick(e.dataTransfer.files[0]));
+
+function upload(force){
+  const x=new XMLHttpRequest(); x.open('POST','/api/admin/upload');
+  x.setRequestHeader('Authorization','Bearer '+pw); x.setRequestHeader('Content-Type','application/octet-stream');
+  x.setRequestHeader('X-Notes',encodeURIComponent($('notes').value)); if(force) x.setRequestHeader('X-Force','1');
+  $('bar').classList.remove('hidden'); $('send').disabled=true; msg('msg','');
+  x.upload.onprogress=e=>{ if(e.lengthComputable) $('bar').firstElementChild.style.width=(e.loaded/e.total*100)+'%'; };
+  x.onload=()=>{ let d={}; try{d=JSON.parse(x.responseText)}catch{}; $('bar').classList.add('hidden'); $('bar').firstElementChild.style.width='0';
+    if(x.status===200){ msg('msg',`Version <b>${esc(d.versionName)}</b> (${d.versionCode}) ist online. Die App bietet das Update beim nächsten Start an.`,true); file=null; $('file').value=''; $('fileInfo').textContent=''; $('notes').value=''; loadList(); }
+    else { $('send').disabled=false; msg('msg',esc(d.error||'Upload fehlgeschlagen')+(x.status===409?' <button class="btn danger" id="force">Trotzdem hochladen</button>':''));
+      if(x.status===409) $('force').onclick=()=>upload(true); } };
+  x.onerror=()=>{ $('send').disabled=false; msg('msg','Verbindung abgebrochen'); };
+  x.send(file);
+}
+$('send').onclick=()=>file&&upload(false);
+
+async function loadList(){
+  const list=await (await fetch('/api/releases')).json();
+  $('list').innerHTML='<h2>Veröffentlichte Versionen</h2>'+(list.length?list.map((r,i)=>`<div class="rel"><div class="t"><b>${esc(r.versionName)} <span class="pill">${r.versionCode}</span>${i===0?'<span class="pill">aktuell</span>':''}</b><span class="muted">${new Date(r.date).toLocaleString('de-DE')}</span>${r.notes?`<p class="notes">${esc(r.notes)}</p>`:''}</div><button class="btn danger" data-del="${r.versionCode}">Löschen</button></div>`).join(''):'<p class="muted">Noch keine Versionen.</p>');
+}
+$('list').onclick=async e=>{ const c=e.target.dataset.del; if(!c||!confirm('Diese Version löschen?')) return;
+  const r=await api('/api/admin/releases/'+c,{method:'DELETE'}); if(!r.ok) alert((await r.json()).error); loadList(); };
+</script></body></html>

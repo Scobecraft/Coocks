@@ -1,0 +1,14 @@
+services:
+  coocks-updates:
+    build: .
+    container_name: coocks-updates
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Bitte ADMIN_PASSWORD in server/.env setzen}
+    volumes:
+      - coocks-data:/data
+
+volumes:
+  coocks-data:

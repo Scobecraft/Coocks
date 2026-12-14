@@ -1,0 +1,26 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#97BAA9">
+<title>Coocks – Download</title><link rel="icon" href="/icon.png"><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><img src="/icon.png" alt=""><h1>Coocks</h1><p>Rezepte aus dem, was du im Kühlschrank hast.</p></header>
+<main>
+  <section class="card" id="latest"><p class="muted">Lade …</p></section>
+  <section class="card"><h2>Installieren</h2><ol class="steps">
+    <li>Auf dem Android-Handy oder -Tablet „Herunterladen“ tippen.</li>
+    <li>Die Datei öffnen und „Installation aus dieser Quelle zulassen“ bestätigen.</li>
+    <li>Neue Versionen bietet die App danach selbst an.</li></ol>
+    <p class="muted" style="margin-bottom:0">Update-Adresse für die App: <code id="vurl"></code></p></section>
+  <section class="card" id="history"></section>
+</main>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mb=b=>(b/1048576).toFixed(1).replace('.',',')+' MB', day=d=>new Date(d).toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
+document.getElementById('vurl').textContent=location.origin+'/version.json';
+fetch('/api/releases').then(r=>r.json()).then(list=>{
+  const L=document.getElementById('latest'), H=document.getElementById('history');
+  if(!list.length){L.innerHTML='<h2>Noch keine Version verfügbar</h2><p class="muted">Lade die erste APK im <a href="/admin">Upload-Bereich</a> hoch.</p>';H.remove();return;}
+  const l=list[0];
+  L.innerHTML=`<div class="ver"><b>Version ${esc(l.versionName)}</b><span class="muted">${day(l.date)} · ${mb(l.size)}</span></div>
+    <a class="btn primary big" href="/coocks.apk">Herunterladen</a>${l.notes?`<p class="notes">${esc(l.notes)}</p>`:''}`;
+  H.innerHTML='<h2>Alle Versionen</h2>'+list.map(r=>`<div class="rel"><div class="t"><b>${esc(r.versionName)} <span class="pill">${r.versionCode}</span></b><span class="muted">${day(r.date)}</span>${r.notes?`<p class="notes">${esc(r.notes)}</p>`:''}</div><a class="btn soft" style="padding:8px 12px;font-size:14px" href="${esc(r.apkUrl)}">APK</a></div>`).join('');
+});
+</script></body></html>
