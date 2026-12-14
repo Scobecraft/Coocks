@@ -1,0 +1,7 @@
+{
+  "appId": "de.coocks.app",
+  "appName": "Coocks",
+  "webDir": "www",
+  "plugins": { "CapacitorHttp": { "enabled": true } },
+  "android": { "backgroundColor": "#97BAA9" }
+}

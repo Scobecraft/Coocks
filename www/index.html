@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#97BAA9">
+<title>Coocks</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><svg viewBox="0 0 32 32" class="logo"><path d="M6 15h20v3a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8z" fill="currentColor"/><path d="M3 15h26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 11c0-2 2-2 2-4M17 11c0-2 2-2 2-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Coocks</div>
+    <div id="topTitle" class="top-title"></div>
+  </header>
+
+  <div id="updateBanner" class="update-banner hidden"></div>
+
+  <main id="views">
+    <!-- SUCHE -->
+    <section id="view-search" class="view active">
+      <form id="searchForm" class="card form">
+        <label class="field">
+          <span>Was hast du im Kühlschrank?</span>
+          <div class="chips-input" data-key="fridge"><input placeholder="z.B. Paprika, Reis, Sahne … Enter" enterkeyhint="done"></div>
+        </label>
+        <label class="field">
+          <span>Muss unbedingt rein</span>
+          <div class="chips-input must" data-key="must"><input placeholder="z.B. Tofu" enterkeyhint="done"></div>
+        </label>
+        <div class="field">
+          <span>Zeit <b id="timeLabel"></b></span>
+          <div class="range2">
+            <input type="range" id="minTime" min="0" max="120" step="5" value="10">
+            <input type="range" id="maxTime" min="5" max="180" step="5" value="45">
+            <div class="range-track"><div class="range-fill"></div></div>
+          </div>
+        </div>
+        <label class="field">
+          <span>Richtung / Region</span>
+          <div class="chips-input" data-key="style"><input placeholder="z.B. sahnig, indisch …" enterkeyhint="done"></div>
+          <div class="suggest" id="styleSuggest"></div>
+        </label>
+        <label class="toggle"><input type="checkbox" id="onlyNew"><i></i>Nur Rezepte, die ich noch nicht gekocht habe</label>
+        <button class="btn primary big" type="submit"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Rezepte finden</button>
+        <button class="btn ghost small" type="button" id="importBtn">Rezept-Link einfügen (z.B. aus Pinterest)</button>
+      </form>
+
+      <div id="resultsWrap" class="hidden">
+        <div class="results-head">
+          <div id="status" class="status"></div>
+          <div class="seg" id="sortSeg">
+            <button data-sort="score" class="on">Passend</button><button data-sort="time">Schnell</button><button data-sort="rating">Bewertung</button>
+          </div>
+        </div>
+        <div class="filter-row" id="diffFilter">
+          <button data-d="0" class="pill on">Alle</button><button data-d="1" class="pill">Einfach</button><button data-d="2" class="pill">Mittel</button><button data-d="3" class="pill">Anspruchsvoll</button>
+        </div>
+        <div id="results" class="grid"></div>
+      </div>
+    </section>
+
+    <section id="view-saved" class="view"><div id="savedList" class="grid"></div></section>
+    <section id="view-list" class="view"><div id="shopping"></div></section>
+    <section id="view-cooked" class="view"><div id="cookedList" class="grid"></div></section>
+    <section id="view-settings" class="view"><div id="settings"></div></section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-view="search" class="on"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Suche</span></button>
+    <button data-view="saved"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Gespeichert</span></button>
+    <button data-view="list"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg><span>Einkauf</span><em id="listBadge" class="badge hidden"></em></button>
+    <button data-view="cooked"><svg viewBox="0 0 24 24"><path d="M5 12h14v2a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6z"/><path d="M3 12h18M10 8c0-1.5 1.5-1.5 1.5-3M14 8c0-1.5 1.5-1.5 1.5-3"/></svg><span>Gekocht</span></button>
+    <button data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Mehr</span></button>
+  </nav>
+</div>
+
+<div id="sheet" class="sheet hidden"><div class="sheet-backdrop"></div><div class="sheet-body"></div></div>
+<div id="toast" class="toast"></div>
+
+<script src="js/app.js" type="module"></script>
+</body>
+</html>
