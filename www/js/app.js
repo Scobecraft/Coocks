@@ -1,6 +1,7 @@
 import { store } from './store.js';
 import { searchRecipes, importFromUrl, matches } from './search.js';
 import { parseIngredient, formatAmount, ingredientKey, categoryOf, DIFF_LABEL } from './parse.js';
+import { lookupIngredient, wikiSummary } from './glossary.js';
 import { checkForUpdate, installUpdate, currentVersion } from './updater.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -233,7 +234,7 @@ function openDetail(r) {
         <div class="tabs"><button data-t="ing" class="${tab === 'ing' ? 'on' : ''}">Zutaten (${ings.length})</button><button data-t="steps" class="${tab === 'steps' ? 'on' : ''}">Zubereitung (${r.steps.length})</button></div>
         ${tab === 'ing' ? `
           <div class="servings"><span>${ICON.people} Portionen</span><div class="stepper"><button data-a="minus">−</button><span>${servings}</span><button data-a="plus">+</button></div></div>
-          <ul class="ing">${ings.map(p => `<li><span class="amt">${esc(formatAmount(p.amount, p.unit))}</span><span>${esc(p.name)}${p.note ? ` <small style="color:var(--muted)">${esc(p.note)}</small>` : ''}</span>${fridgeAll.some(f => matches([ingredientKey(p.name), p.raw.toLowerCase()], f)) ? '<span class="got">hast du</span>' : ''}</li>`).join('')}</ul>
+          <ul class="ing">${ings.map(p => `<li><span class="amt">${esc(formatAmount(p.amount, p.unit))}</span><span>${esc(p.name)}${p.note ? ` <small style="color:var(--muted)">${esc(p.note)}</small>` : ''}</span>${fridgeAll.some(f => matches([ingredientKey(p.name), p.raw.toLowerCase()], f)) ? '<span class="got">hast du</span>' : ''}${infoBtn(p.raw)}</li>`).join('')}</ul>
           ${!r.servings ? '<p class="note">Die Seite nennt keine Portionsanzahl – Mengen werden ab 2 Portionen umgerechnet.</p>' : ''}`
         : `<ol class="steps">${r.steps.map((s, i) => `<li style="animation-delay:${Math.min(i, 10) * 35}ms">${esc(s)}</li>`).join('')}</ol>`}
         <p class="note">Quelle: ${esc(r.host)} – alle Inhalte gehören der Originalseite.</p>
@@ -257,12 +258,51 @@ function openDetail(r) {
 function refreshCards() { $$('#results .rcard').forEach(c => { const r = results.find(x => x.id === c.dataset.id); if (r) c.replaceWith(Object.assign(cardEl(r), { style: 'animation:none' })); }); }
 function openExternal(url) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
 
+// ---------------- Zutaten-Infos ----------------
+const BASIC = /^(salz|pfeffer|wasser|zucker|öl|speiseöl|mehl|eier?|butter|milch|zwiebel|knoblauch|knoblauchzehe|salz und pfeffer|zitrone|sahne|olivenöl|sonnenblumenöl|rapsöl|kartoffel|tomate|karotte|möhre|paprika|gurke|eigelb|eiweiß)$/i;
+function infoBtn(text) {
+  const p = parseIngredient(text);
+  if (BASIC.test(p.name.trim().replace(/n$|en$|e$|s$/, '')) || BASIC.test(p.name.trim())) return lookupIngredient(text) ? infoTag(text) : '';
+  return infoTag(text);
+}
+const infoTag = (text) => `<button class="info" data-info="${esc(text)}" aria-label="Was ist das?">i</button>`;
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.info'); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  showInfo(b.dataset.info);
+}, true);
+async function showInfo(text) {
+  const p = parseIngredient(text);
+  let box = $('#info');
+  if (!box) { box = document.createElement('div'); box.id = 'info'; box.className = 'info-layer'; document.body.appendChild(box); }
+  const close = () => { box.classList.add('closing'); setTimeout(() => box.remove(), 250); };
+  box.onclick = (e) => { if (e.target === box || e.target.closest('[data-x]')) close(); };
+  infoLayerOpen = close;
+  const e = lookupIngredient(text);
+  const render = (inner) => { box.innerHTML = `<div class="info-card"><button class="close" data-x>${ICON.x}</button>${inner}</div>`; };
+  if (e) {
+    render(`<div class="info-kicker">Zutat</div><h3>${esc(e.name)}</h3><p>${esc(e.what)}</p>
+      ${e.alts?.length ? `<h4>Alternativen aus dem Supermarkt</h4><ul class="alts">${e.alts.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+      ${e.where ? `<h4>Wo finde ich das?</h4><p class="where">${esc(e.where)}</p>` : ''}`);
+    return;
+  }
+  render(`<div class="info-kicker">Zutat</div><h3>${esc(p.name)}</h3><p class="status"><span class="spinner"></span>Suche Erklärung …</p>`);
+  const w = await wikiSummary(p.name);
+  if (!box.isConnected) return;
+  if (w) render(`<div class="info-kicker">Zutat</div><h3>${esc(w.title)}</h3><p>${esc(w.text)}</p>
+      <h4>Alternativen</h4><p class="where">Für diese Zutat sind noch keine Alternativen hinterlegt. Frag im Laden nach einem ähnlichen Produkt – oder lass sie weg, wenn sie nur eine kleine Menge ausmacht.</p>
+      <p class="note">Quelle: <a href="#" data-ext="${esc(w.url || '')}">Wikipedia</a></p>`);
+  else render(`<div class="info-kicker">Zutat</div><h3>${esc(p.name)}</h3><p>Zu dieser Zutat habe ich keine Erklärung gefunden. Steht dort ein Markenname, ist meist einfach das Produkt dahinter gemeint – jede andere Marke tut es auch.</p>`);
+  const l = $('[data-ext]', box); if (l) l.onclick = (ev) => { ev.preventDefault(); openExternal(l.dataset.ext); };
+}
+let infoLayerOpen = null;
+
 // ---------------- Kochmodus ----------------
 async function cookMode(r) {
   let i = 0, lock = null;
   try { lock = await navigator.wakeLock?.request('screen'); } catch {}
   const body = openSheet('', { onClose: () => lock?.release?.() });
-  body.style.background = 'var(--mint)';
+  body.style.background = 'var(--top)';
   const render = () => {
     const last = i === r.steps.length - 1;
     body.innerHTML = `<div class="cook">
@@ -331,7 +371,7 @@ function renderList() {
       if (!items.length) return '';
       return `<div class="cat">${cat}</div><div class="checks">${items.map(x => `
         <div class="check ${x.checked ? 'done' : ''}" data-i="${x.i}"><span class="box">${ICON.check}</span>
-          <span class="t">${esc(x.name)}${x.from.length > 1 ? `<small>${x.from.length} Rezepte</small>` : ''}</span><span class="q">${esc(formatAmount(x.amount, x.unit))}</span></div>`).join('')}</div>`;
+          <span class="t">${esc(x.name)}${x.from.length > 1 ? `<small>${x.from.length} Rezepte</small>` : ''}</span><span class="q">${esc(formatAmount(x.amount, x.unit))}</span>${infoBtn(x.name)}</div>`).join('')}</div>`;
     }).join('')}
     <div class="list-actions">
       <button class="btn primary wide" data-a="keep">${ICON.share}In Google Notizen (Keep) exportieren</button>
@@ -340,6 +380,7 @@ function renderList() {
       <button class="btn ghost wide" data-a="clear">Liste leeren</button>
     </div>`;
   el.onclick = async (e) => {
+    if (e.target.closest('.info')) return;
     const row = e.target.closest('.check');
     if (row) { const it = store.list[+row.dataset.i]; it.checked = !it.checked; row.classList.toggle('done', it.checked); store.save('list'); updateBadge(); const d = store.list.filter(x => x.checked).length; $('.progress div', el).style.width = d / store.list.length * 100 + '%'; $('.list-head span', el).textContent = `${d}/${store.list.length} erledigt`; return; }
     const a = e.target.closest('[data-a]')?.dataset.a;
@@ -407,6 +448,10 @@ async function renderSettings() {
   const el = $('#settings');
   el.className = 'settings';
   el.innerHTML = `
+    <h3>Darstellung</h3>
+    <div class="card">
+      <div class="seg theme-seg" id="themeSeg">${[['system', 'Wie Handy'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, l]) => `<button data-theme="${k}" class="${store.settings.theme === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    </div>
     <h3>App-Updates</h3>
     <div class="card">
       <div class="row"><span>Installierte Version</span><b>${esc(v.versionName)} (${esc(v.versionCode)})</b></div>
@@ -423,6 +468,7 @@ async function renderSettings() {
     </div>
     <h3>Über</h3>
     <div class="card"><p>Coocks durchsucht Chefkoch, Lecker, EAT SMARTER, Kitchen Stories, Springlane, GuteKüche, HelloFresh, REWE, EDEKA, Bianca Zapatka, Pinterest und viele mehr. Rezepte mit Paywall werden übersprungen. Keine Werbung, keine Konten – alles bleibt auf deinem Gerät.</p></div>`;
+  $('#themeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; store.settings.theme = b.dataset.theme; store.save('settings'); applyTheme(); $$('#themeSeg button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#upUrl').onchange = e => { store.settings.updateUrl = e.target.value.trim(); store.save('settings'); };
   $('#upAuto').onchange = e => { store.settings.autoUpdateCheck = e.target.checked; store.save('settings'); };
   $('#upCheck').onclick = async (e) => {
@@ -453,15 +499,26 @@ function showUpdate(up) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// ---------------- Darkmode ----------------
+const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const t = store.settings.theme || 'system';
+  if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const dark = t === 'dark' || (t === 'system' && darkQuery?.matches);
+  document.querySelector('meta[name=theme-color]').content = dark ? '#2B4239' : '#97BAA9';
+}
+darkQuery?.addEventListener?.('change', applyTheme);
+
 // ---------------- Start ----------------
 function initBack() {
   const App = Plugins().App;
   App?.addListener?.('backButton', () => {
+    if ($('#info')) { infoLayerOpen?.(); return; }
     if (closeSheet()) return;
     if (currentView !== 'search') return show('search');
     App.exitApp();
   });
 }
-restoreForm(); initChips(); renderChips(); initRange(); $('#onlyNew').onchange = persistForm;
+applyTheme(); restoreForm(); initChips(); renderChips(); initRange(); $('#onlyNew').onchange = persistForm;
 updateBadge(); initBack();
 if (store.settings.autoUpdateCheck && store.settings.updateUrl) checkForUpdate(store.settings.updateUrl).then(up => up && showUpdate(up)).catch(() => {});

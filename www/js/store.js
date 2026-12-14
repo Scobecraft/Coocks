@@ -5,7 +5,7 @@ export const store = {
   saved: get('saved', {}),
   cooked: get('cooked', {}),
   list: get('list', []),
-  settings: Object.assign({ updateUrl: 'https://raw.githubusercontent.com/Scobecraft/coocks/main/updates/version.json', autoUpdateCheck: true }, get('settings', {})),
+  settings: Object.assign({ updateUrl: 'https://raw.githubusercontent.com/Scobecraft/coocks/main/updates/version.json', autoUpdateCheck: true, theme: 'system' }, get('settings', {})),
   form: get('form', null),
   save(k) { set(k, this[k]); },
   isSaved(id) { return !!this.saved[id]; },

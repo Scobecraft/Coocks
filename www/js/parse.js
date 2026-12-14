@@ -213,7 +213,7 @@ export function ingredientKey(name) {
 const CATS = [
   ['Obst & Gemüse', /zwiebel|knoblauch|tomate|paprika|karotte|möhre|zucchini|aubergine|spinat|salat|gurke|kartoffel|süßkartoffel|brokkoli|blumenkohl|pilz|champignon|lauch|porree|sellerie|ingwer|chili|limette|zitrone|apfel|banane|avocado|koriander|petersilie|basilikum|schnittlauch|minze|thymian|rosmarin|kürbis|erbse|mais|bohne|kohl|frühlingszwiebel|lauchzwiebel|rucola|beere|mango|ananas|orange|schalotte|fenchel|rote bete|radieschen|spargel|kräuter/],
   ['Kühlregal', /tofu|tempeh|milch|sahne|joghurt|quark|käse|parmesan|mozzarella|feta|butter|ei\b|eier|schmand|crème|creme|frischkäse|kokosmilch|hähnchen|huhn|rind|hack|schwein|lachs|fisch|speck|schinken|garnele|wurst|halloumi|ricotta/],
-  ['Gewürze & Saucen', /salz|pfeffer|paprikapulver|curry|kurkuma|kreuzkümmel|cumin|zimt|garam|masala|oregano|muskat|chiliflocken|sojasauce|sojasoße|essig|senf|ketchup|brühe|fond|sambal|sriracha|gewürz|honig|sirup|tahin|miso|worcester|vanille|lorbeer|kardamom|nelke|koriandersamen/],
+  ['Gewürze & Saucen', /gochujang|gochugaru|miso|tahin|sambal|hoisin|fischsauce|austernsauce|mirin|harissa|ketjap|tamari|currypaste|sriracha|tabasco|salz|pfeffer|paprikapulver|curry|kurkuma|kreuzkümmel|cumin|zimt|garam|masala|oregano|muskat|chiliflocken|sojasauce|sojasoße|essig|senf|ketchup|brühe|fond|sambal|sriracha|gewürz|honig|sirup|tahin|miso|worcester|vanille|lorbeer|kardamom|nelke|koriandersamen/],
   ['Vorrat', /mehl|zucker|reis|nudel|pasta|spaghetti|linsen|kichererbse|öl|olivenöl|haferflocken|backpulver|hefe|stärke|brot|tortilla|couscous|quinoa|bulgur|nuss|nüsse|mandel|sesam|cashew|erdnuss|tomatenmark|passierte|dose|wein|semmelbrösel|paniermehl|kakao|schokolade|rosine|gnocchi|wrap/],
 ];
 export function categoryOf(name) {
